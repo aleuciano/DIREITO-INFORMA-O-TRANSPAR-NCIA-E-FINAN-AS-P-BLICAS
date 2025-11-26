@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flashcards de Finanças Públicas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .card-container {
+            perspective: 1000px;
+        }
+        .card {
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+        .card.flipped {
+            transform: rotateY(180deg);
+        }
+        .front, .back {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden; /* Safari */
+        }
+        .back {
+            transform: rotateY(180deg);
+        }
+        /* Custom scrollbar for better UX */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col font-sans text-gray-800">
+
+    <!-- Header -->
+    <header class="bg-blue-800 text-white p-4 shadow-md">
+        <div class="max-w-4xl mx-auto flex justify-between items-center">
+            <div>
+                <h1 class="text-xl font-bold"><i class="fas fa-layer-group mr-2"></i>Flashcards: Direito Financeiro</h1>
+                <p class="text-xs text-blue-200">Baseado no material G2 - Finanças Públicas</p>
+            </div>
+            <div class="text-sm bg-blue-700 px-3 py-1 rounded-full">
+                <span id="progress-text">1/50</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow flex flex-col items-center justify-center p-4">
+        
+        <!-- Filter/Category Selection -->
+        <div class="w-full max-w-4xl mb-6 overflow-x-auto whitespace-nowrap pb-2 text-center custom-scrollbar">
+             <button onclick="filterCards('all')" class="category-btn active bg-blue-600 text-white px-4 py-2 rounded-full text-sm font-semibold mr-2 hover:bg-blue-700 transition shadow-sm mb-2">Todos</button>
+             <button onclick="filterCards('receita')" class="category-btn bg-white text-gray-600 px-4 py-2 rounded-full text-sm font-semibold mr-2 hover:bg-gray-200 transition shadow-sm border border-gray-300 mb-2">Receitas</button>
+             <button onclick="filterCards('despesa')" class="category-btn bg-white text-gray-600 px-4 py-2 rounded-full text-sm font-semibold mr-2 hover:bg-gray-200 transition shadow-sm border border-gray-300 mb-2">Despesas</button>
+             <button onclick="filterCards('lrf')" class="category-btn bg-white text-gray-600 px-4 py-2 rounded-full text-sm font-semibold mr-2 hover:bg-gray-200 transition shadow-sm border border-gray-300 mb-2">LRF & Limites</button>
+             <button onclick="filterCards('orcamento')" class="category-btn bg-white text-gray-600 px-4 py-2 rounded-full text-sm font-semibold mr-2 hover:bg-gray-200 transition shadow-sm border border-gray-300 mb-2">Orçamento (PPA/LDO/LOA)</button>
+             <button onclick="filterCards('questoes')" class="category-btn bg-white text-gray-600 px-4 py-2 rounded-full text-sm font-semibold mr-2 hover:bg-gray-200 transition shadow-sm border border-gray-300 mb-2">Questões Práticas</button>
+        </div>
+
+        <!-- Flashcard Area -->
+        <div class="card-container w-full max-w-2xl h-96 relative cursor-pointer group" onclick="flipCard()">
+            <div id="flashcard" class="card w-full h-full relative shadow-xl rounded-2xl">
+                
+                <!-- Front Side -->
+                <div class="front absolute w-full h-full bg-white rounded-2xl p-8 flex flex-col items-center justify-center text-center border-b-4 border-blue-500">
+                    <div class="absolute top-4 left-4">
+                        <span id="card-category" class="text-xs font-bold tracking-wider text-blue-500 uppercase bg-blue-50 px-2 py-1 rounded">Categoria</span>
+                    </div>
+                    <div class="flex-grow flex items-center justify-center">
+                        <h2 id="card-question" class="text-2xl font-semibold text-gray-800 leading-relaxed">Carregando pergunta...</h2>
+                    </div>
+                    <p class="text-sm text-gray-400 mt-4 animate-pulse"><i class="fas fa-sync-alt mr-1"></i> Toque para ver a resposta</p>
+                </div>
+
+                <!-- Back Side -->
+                <div class="back absolute w-full h-full bg-slate-800 rounded-2xl p-8 flex flex-col items-center justify-center text-center text-white border-b-4 border-green-500">
+                    <div class="flex-grow flex items-center justify-center w-full">
+                        <div class="overflow-y-auto max-h-full w-full custom-scrollbar pr-2">
+                            <p id="card-answer" class="text-lg leading-relaxed font-medium">Carregando resposta...</p>
+                        </div>
+                    </div>
+                    <div class="mt-6 flex gap-4 w-full justify-center">
+                         <button onclick="markHard(event)" class="text-xs border border-red-400 text-red-300 hover:bg-red-900/30 px-3 py-1 rounded transition">Difícil</button>
+                         <button onclick="markEasy(event)" class="text-xs border border-green-400 text-green-300 hover:bg-green-900/30 px-3 py-1 rounded transition">Fácil</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Navigation Controls -->
+        <div class="flex items-center justify-center gap-6 mt-8 w-full max-w-2xl">
+            <button onclick="prevCard()" class="bg-white hover:bg-gray-100 text-gray-700 font-bold py-3 px-6 rounded-full shadow transition transform hover:scale-105 flex items-center gap-2">
+                <i class="fas fa-chevron-left"></i> Anterior
+            </button>
+            
+            <button onclick="shuffleCards()" class="bg-purple-100 hover:bg-purple-200 text-purple-700 p-3 rounded-full shadow-sm transition" title="Embaralhar">
+                <i class="fas fa-random"></i>
+            </button>
+
+            <button onclick="nextCard()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-full shadow-lg transition transform hover:scale-105 flex items-center gap-2">
+                Próximo <i class="fas fa-chevron-right"></i>
+            </button>
+        </div>
+
+    </main>
+    
+    <!-- Footer/Disclaimer -->
+    <footer class="text-center p-4 text-gray-500 text-xs bg-gray-50">
+        Baseado no material "Direito, Informação, Transparência e Finanças Públicas".
+    </footer>
+
+    <script>
+        // Database of Questions (50 Flashcards)
+        const allCards = [
+            // --- RECEITAS PÚBLICAS ---
+            {
+                category: "receita",
+                question: "O que é Receita Originária?",
+                answer: "É aquela proveniente da exploração do próprio patrimônio do Estado (o Estado age como particular/empresário).<br><strong>Exemplos:</strong> Lucros de estatais, aluguéis, tarifas."
+            },
+            {
+                category: "receita",
+                question: "O que é Receita Derivada?",
+                answer: "É aquela obtida do patrimônio do particular através do poder de império (soberania) do Estado.<br><strong>Exemplos:</strong> Impostos, taxas, contribuições, multas."
+            },
+            {
+                category: "receita",
+                question: "Qual a diferença entre Receita Ordinária e Extraordinária quanto à periodicidade?",
+                answer: "<strong>Ordinária:</strong> Fonte permanente, recorrente e prevista anualmente na LOA (Ex: Tributos).<br><strong>Extraordinária:</strong> Fonte excepcional, temporária e eventual (Ex: Venda de bens, Imposto de Guerra)."
+            },
+            {
+                category: "receita",
+                question: "Como se classificam as receitas quanto à Aplicação (Afetação)?",
+                answer: "<strong>Gerais:</strong> Sem destinação específica (Ex: Impostos).<br><strong>Especiais:</strong> Com destinação vinculada por lei a uma finalidade (Ex: CIDE-Combustíveis, Contribuição de Iluminação)."
+            },
+            {
+                category: "receita",
+                question: "O que são Receitas de Capital?",
+                answer: "São receitas que alteram o patrimônio (geram dívida ou diminuem ativo) e visam investimentos.<br><strong>Exemplos:</strong> Operações de Crédito (empréstimos), Alienação de Bens (venda), Amortização de Empréstimos."
+            },
+            {
+                category: "receita",
+                question: "Quais são os requisitos para Alienação de Bens Imóveis (Lei 14.133/21)?",
+                answer: "1. Justificativa do Interesse Público.<br>2. Avaliação prévia.<br>3. Autorização Legislativa.<br>4. Licitação na modalidade <strong>Leilão</strong>."
+            },
+            {
+                category: "receita",
+                question: "Qual a modalidade de licitação para alienação de bens móveis e imóveis?",
+                answer: "A regra geral na Lei 14.133/2021 é o <strong>LEILÃO</strong>."
+            },
+            {
+                category: "receita",
+                question: "Para quem vai a receita do IRRF (Imposto de Renda Retido na Fonte) dos servidores municipais?",
+                answer: "Pertence <strong>100% ao Município</strong>. Ele retém o valor e já incorpora aos seus cofres (não repassa para a União)."
+            },
+            {
+                category: "receita",
+                question: "Qual a repartição constitucional do ITR (Imposto Territorial Rural)?",
+                answer: "Regra geral: 50% para o Município.<br>Exceção: <strong>100% para o Município</strong> se ele optar por fiscalizar e cobrar o tributo."
+            },
+            {
+                category: "receita",
+                question: "Qual a repartição do IPVA arrecadado pelo Estado?",
+                answer: "50% fica com o Estado e <strong>50% vai para o Município</strong> onde o veículo foi licenciado."
+            },
+            {
+                category: "receita",
+                question: "Qual a parcela do ICMS destinada aos Municípios?",
+                answer: "<strong>25%</strong> do total arrecadado pelo Estado pertence aos Municípios."
+            },
+            {
+                category: "receita",
+                question: "O que são Receitas Extranumerárias?",
+                answer: "São entradas em que o Estado é mero depositário (não integram o patrimônio público e devem ser devolvidas).<br><strong>Exemplos:</strong> Cauções, fianças, depósitos judiciais."
+            },
+            {
+                category: "receita",
+                question: "Quais os requisitos da LRF (Art. 14) para Renúncia de Receita?",
+                answer: "1. Estimativa de impacto orçamentário-financeiro.<br>2. OU demonstrar que foi prevista na LOA e não afeta metas, OU apresentar medidas de compensação (aumento de outro tributo)."
+            },
+
+            // --- DESPESAS PÚBLICAS ---
+            {
+                category: "despesa",
+                question: "O que são Despesas Correntes?",
+                answer: "Gastos para manutenção e custeio da máquina pública, que não geram bem de capital.<br><strong>Exemplos:</strong> Salários, material de consumo, juros da dívida."
+            },
+            {
+                category: "despesa",
+                question: "O que são Despesas de Capital?",
+                answer: "Gastos que geram um bem duradouro ou aumentam o patrimônio.<br><strong>Exemplos:</strong> Obras públicas, compra de equipamentos/veículos, amortização da dívida."
+            },
+            {
+                category: "despesa",
+                question: "Qual a diferença entre Despesa Ordinária e Especial?",
+                answer: "<strong>Ordinária:</strong> Rotineira e renovada todo ano (salários, luz).<br><strong>Especial:</strong> Previsível, mas sem data exata (pagamento de precatórios, indenizações)."
+            },
+            {
+                category: "despesa",
+                question: "Quais são as 3 fases da Execução da Despesa (Lei 4.320/64)?",
+                answer: "1. <strong>Empenho</strong> (reserva do recurso/cria obrigação).<br>2. <strong>Liquidação</strong> (verificação do direito do credor).<br>3. <strong>Pagamento</strong> (entrega do dinheiro/extinção da obrigação)."
+            },
+            {
+                category: "despesa",
+                question: "O que é o Empenho da despesa?",
+                answer: "É o ato emanado de autoridade competente que cria para o Estado a obrigação de pagamento pendente ou não de implemento de condição (reserva orçamentária)."
+            },
+            {
+                category: "despesa",
+                question: "O que é a fase de Liquidação da despesa?",
+                answer: "É a verificação do direito do credor, onde se confere se o serviço foi prestado ou o bem entregue conforme o contrato."
+            },
+            {
+                category: "despesa",
+                question: "O que é Precatório?",
+                answer: "É o regime de pagamento de dívidas judiciais da Fazenda Pública (União, Estados, Municípios) após trânsito em julgado."
+            },
+            {
+                category: "despesa",
+                question: "Qual a data de corte para inclusão de Precatório no orçamento seguinte?",
+                answer: "<strong>1º de Julho</strong> (apresentado até essa data, entra no ano seguinte; após, só no subsequente)."
+            },
+            {
+                category: "despesa",
+                question: "O que é RPV (Requisição de Pequeno Valor)?",
+                answer: "Forma de pagamento de dívidas judiciais de pequeno montante, que não entram na fila dos precatórios e são pagas mais rapidamente (geralmente 60 dias)."
+            },
+            {
+                category: "despesa",
+                question: "Qual o mínimo constitucional que os ESTADOS devem aplicar em Saúde?",
+                answer: "<strong>12%</strong> da arrecadação de impostos."
+            },
+            {
+                category: "despesa",
+                question: "Os precatórios podem ser vendidos?",
+                answer: "Sim (cessão de crédito). O credor pode vender o precatório a terceiros (geralmente com deságio) para receber o dinheiro antes."
+            },
+
+            // --- LRF & LIMITES DE PESSOAL ---
+            {
+                category: "lrf",
+                question: "Qual o limite global de despesa com pessoal para a UNIÃO?",
+                answer: "<strong>50%</strong> da Receita Corrente Líquida (RCL)."
+            },
+            {
+                category: "lrf",
+                question: "Qual o limite global de despesa com pessoal para ESTADOS e MUNICÍPIOS?",
+                answer: "<strong>60%</strong> da Receita Corrente Líquida (RCL)."
+            },
+            {
+                category: "lrf",
+                question: "Qual o limite específico para o EXECUTIVO MUNICIPAL (Prefeitura)?",
+                answer: "<strong>54%</strong> da RCL."
+            },
+            {
+                category: "lrf",
+                question: "Qual o limite específico para o LEGISLATIVO MUNICIPAL (Câmara)?",
+                answer: "<strong>6%</strong> da RCL."
+            },
+            {
+                category: "lrf",
+                question: "Qual o limite específico para o EXECUTIVO ESTADUAL?",
+                answer: "<strong>49%</strong> da RCL."
+            },
+            {
+                category: "lrf",
+                question: "O que conta como 'Despesa com Pessoal' na LRF?",
+                answer: "Somatório dos gastos com ativos, inativos, pensionistas, mandatários, comissionados e encargos sociais."
+            },
+            {
+                category: "lrf",
+                question: "Quais as medidas obrigatórias se estourar o limite de pessoal (Art. 169 CF)?",
+                answer: "1. Redução de 20% das despesas com cargos em comissão/confiança.<br>2. Exoneração de servidores não estáveis.<br>3. Perda do cargo de servidor estável (se as anteriores não bastarem)."
+            },
+            {
+                category: "lrf",
+                question: "Qual a sanção para o ente que não institui e cobra seus impostos (LRF Art. 11)?",
+                answer: "Fica impedido de receber <strong>Transferências Voluntárias</strong>."
+            },
+
+            // --- ORÇAMENTO (PPA, LDO, LOA) ---
+            {
+                category: "orcamento",
+                question: "Qual a função do PPA (Plano Plurianual)?",
+                answer: "Planejamento estratégico de médio prazo (4 anos). Define diretrizes, objetivos e metas para despesas de capital e programas de duração continuada."
+            },
+            {
+                category: "orcamento",
+                question: "Qual a função da LDO (Lei de Diretrizes Orçamentárias)?",
+                answer: "Elo entre PPA e LOA. Define metas e prioridades para o ano seguinte, orienta a LOA e dispõe sobre alterações tributárias."
+            },
+            {
+                category: "orcamento",
+                question: "Qual a função da LOA (Lei Orçamentária Anual)?",
+                answer: "Orçamento propriamente dito. Prevê as receitas e fixa as despesas para o ano (exercício financeiro)."
+            },
+            {
+                category: "orcamento",
+                question: "Quais os 3 orçamentos que compõem a LOA (Princípio da Unidade)?",
+                answer: "1. Orçamento Fiscal.<br>2. Orçamento de Investimento das Estatais.<br>3. Orçamento da Seguridade Social."
+            },
+            {
+                category: "orcamento",
+                question: "Quem tem competência privativa para iniciar as leis orçamentárias?",
+                answer: "O Chefe do Poder Executivo (Presidente, Governador, Prefeito)."
+            },
+            {
+                category: "orcamento",
+                question: "Se o Presidente não enviar o projeto da LOA, o Congresso pode fazer?",
+                answer: "NÃO. Vício de iniciativa. O Legislativo não pode suprir a omissão elaborando o projeto base."
+            },
+            {
+                category: "orcamento",
+                question: "Pode Medida Provisória em matéria orçamentária?",
+                answer: "Regra: NÃO.<br>Exceção: Apenas para abertura de <strong>Crédito Extraordinário</strong> (guerra, comoção interna, calamidade)."
+            },
+            {
+                category: "orcamento",
+                question: "O que é o Princípio da Exclusividade Orçamentária?",
+                answer: "A LOA não pode conter matéria estranha à previsão de receita e fixação de despesa. <br>Exceções: Autorização para créditos suplementares e operações de crédito."
+            },
+            {
+                category: "orcamento",
+                question: "Qual o período do Exercício Financeiro no Brasil?",
+                answer: "Coincide com o ano civil: de <strong>1º de Janeiro a 31 de Dezembro</strong>."
+            },
+            {
+                category: "orcamento",
+                question: "A Lei 4.320/64 foi recepcionada com qual status pela CF/88?",
+                answer: "Status de <strong>Lei Complementar</strong> (pois a CF exige LC para normas gerais de direito financeiro)."
+            },
+
+            // --- QUESTÕES PRÁTICAS & PEGADINHAS ---
+            {
+                category: "questoes",
+                question: "A cobrança de 'Taxa de Poda de Árvores em Praça Pública' é legítima?",
+                answer: "NÃO. Serviços gerais (uti universi) e indivisíveis devem ser custeados por impostos, não taxas. Taxa exige serviço específico e divisível."
+            },
+            {
+                category: "questoes",
+                question: "Uma taxa pode ser cobrada por serviço posto à disposição, mesmo sem uso?",
+                answer: "SIM. Se o serviço for específico, divisível e de utilização <strong>compulsória</strong> (ex: coleta de lixo), a taxa é devida pelo simples fato de estar disponível (uso potencial)."
+            },
+            {
+                category: "questoes",
+                question: "Pode-se usar Pregão para concessão de transporte coletivo?",
+                answer: "NÃO. Concessão de serviço público exige Concorrência ou Diálogo Competitivo. Pregão é só para bens e serviços comuns."
+            },
+            {
+                category: "questoes",
+                question: "Serviços públicos podem ser prestados de forma direta pelo Estado?",
+                answer: "SIM. A CF permite a prestação direta (centralizada) ou indireta (concessão/permissão)."
+            },
+            {
+                category: "questoes",
+                question: "Município pode legislar sobre Direito Financeiro?",
+                answer: "Sobre normas gerais, NÃO (competência da União). Mas pode legislar sobre seu orçamento e finanças locais (suplementar)."
+            },
+            {
+                category: "questoes",
+                question: "Carta Precatória é a mesma coisa que Precatório?",
+                answer: "NÃO! Carta Precatória é comunicação entre juízes. Precatório é título de dívida da Fazenda Pública."
+            },
+            {
+                category: "questoes",
+                question: "A receita de impostos pode ser vinculada a órgão ou fundo?",
+                answer: "Regra: NÃO (Princípio da Não-Vinculação).<br>Exceções: Saúde, Ensino, Admin. Tributária e Garantias de crédito."
+            },
+            {
+                category: "questoes",
+                question: "O que acontece se um município revogar o IPTU e parar de cobrar?",
+                answer: "Viola a LRF (gestão fiscal responsável) e fica impedido de receber transferências voluntárias."
+            }
+        ];
+
+        let currentDeck = [...allCards];
+        let currentIndex = 0;
+        let isFlipped = false;
+
+        // Init
+        document.addEventListener('DOMContentLoaded', () => {
+            loadCard();
+            updateProgress();
+            updateCategoryButtons('all');
+        });
+
+        function filterCards(category) {
+            if (category === 'all') {
+                currentDeck = [...allCards];
+            } else {
+                currentDeck = allCards.filter(card => card.category === category);
+            }
+            currentIndex = 0;
+            isFlipped = false;
+            
+            updateCategoryButtons(category);
+            resetCardPosition();
+            loadCard();
+            updateProgress();
+        }
+
+        function updateCategoryButtons(activeCat) {
+            const buttons = document.querySelectorAll('.category-btn');
+            buttons.forEach(btn => {
+                if(btn.getAttribute('onclick').includes(activeCat)) {
+                    btn.classList.remove('bg-white', 'text-gray-600', 'hover:bg-gray-200');
+                    btn.classList.add('bg-blue-600', 'text-white', 'hover:bg-blue-700');
+                } else {
+                    btn.classList.add('bg-white', 'text-gray-600', 'hover:bg-gray-200');
+                    btn.classList.remove('bg-blue-600', 'text-white', 'hover:bg-blue-700');
+                }
+            });
+        }
+
+        function loadCard() {
+            const cardData = currentDeck[currentIndex];
+            const cardEl = document.getElementById('flashcard');
+            
+            // Content
+            document.getElementById('card-question').innerHTML = cardData.question;
+            document.getElementById('card-answer').innerHTML = cardData.answer;
+            
+            // Category Label
+            const catMap = {
+                'receita': 'Receitas Públicas',
+                'despesa': 'Despesas Públicas',
+                'lrf': 'LRF & Responsabilidade',
+                'orcamento': 'Ciclo Orçamentário',
+                'questoes': 'Questão Prática'
+            };
+            document.getElementById('card-category').innerText = catMap[cardData.category] || cardData.category;
+            
+            // Visual reset
+            if (isFlipped) {
+                cardEl.classList.remove('flipped');
+                isFlipped = false;
+            }
+        }
+
+        function flipCard() {
+            const card = document.getElementById('flashcard');
+            card.classList.toggle('flipped');
+            isFlipped = !isFlipped;
+        }
+
+        // Prevent flip when clicking action buttons
+        function markHard(e) { e.stopPropagation(); nextCard(); }
+        function markEasy(e) { e.stopPropagation(); nextCard(); }
+
+        function nextCard() {
+            if (currentIndex < currentDeck.length - 1) {
+                currentIndex++;
+            } else {
+                currentIndex = 0; // Loop
+            }
+            resetCardPosition();
+            loadCard();
+            updateProgress();
+        }
+
+        function prevCard() {
+            if (currentIndex > 0) {
+                currentIndex--;
+            } else {
+                currentIndex = currentDeck.length - 1;
+            }
+            resetCardPosition();
+            loadCard();
+            updateProgress();
+        }
+
+        function shuffleCards() {
+            for (let i = currentDeck.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [currentDeck[i], currentDeck[j]] = [currentDeck[j], currentDeck[i]];
+            }
+            currentIndex = 0;
+            resetCardPosition();
+            loadCard();
+        }
+
+        function resetCardPosition() {
+            const card = document.getElementById('flashcard');
+            card.classList.remove('flipped');
+            isFlipped = false;
+        }
+
+        function updateProgress() {
+            const text = `${currentIndex + 1}/${currentDeck.length}`;
+            document.getElementById('progress-text').innerText = text;
+        }
+    </script>
+</body>
+</html>
+```
+```eof
